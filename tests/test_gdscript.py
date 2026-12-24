@@ -146,3 +146,28 @@ def test_test_scripts_addons_and_editor_cache_are_skipped(tmp_path):
         write_source(tmp_path, name, "func a():\n\tpass\n")
     found = [path.relative_to(tmp_path.resolve()).as_posix() for path in iter_source_files([tmp_path])]
     assert found == ["player.gd"]
+
+
+def test_a_function_inside_a_class_level_lambda_is_not_a_form():
+    source = """\
+var f = func():
+	func inner(y):
+		return y
+	return 1
+"""
+    assert spans(source) == []
+
+
+def fingerprints_of(body: str) -> set[str]:
+    entries, warning = entries_in_source("gdscript", f"func alpha(n, xs):\n\t{body}\n", "a.gd", "a.gd")
+    assert warning is None
+    return entries[0].fingerprints
+
+
+def test_each_keyword_operator_stays_in_the_structure():
+    for keyword in ["in", "is", "as"]:
+        assert f'"{keyword}"' in fingerprints_of(f"return n {keyword} xs"), keyword
+
+
+def test_the_in_of_a_for_loop_is_syntax():
+    assert '"in"' not in fingerprints_of("for i in xs:\n\t\tuse(i)")
