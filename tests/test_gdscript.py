@@ -58,6 +58,46 @@ def test_gd_files_are_gdscript():
     assert language_of("player.gd") == "gdscript"
 
 
+def test_a_different_called_name_lowers_the_score(tmp_path):
+    right = GD_RIGHT.replace("filter(", "select(")
+    assert score_of(tmp_path, GD_LEFT, right) < 1.0
+
+
+def test_lambdas_and_nested_functions_are_not_separate_forms():
+    source = """\
+func alpha(xs):
+	var f = func(x): return x * 2
+	var g = func named(y): return y
+	func inner(z):
+		return z
+	return f.call(xs)
+"""
+    assert spans(source) == [(1, 6)]
+
+
+def test_functions_constructors_and_inner_class_methods_are_forms():
+    source = """\
+extends Node
+signal hit(amount)
+const SPEED = 3.0
+@export var health: int = 10
+@onready var sprite = $Sprite
+
+func _init():
+	health = 5
+
+static func make():
+	return new()
+
+class Inner:
+	func go(x):
+		return x + 1
+	static func other():
+		pass
+"""
+    assert spans(source) == [(7, 8), (10, 11), (14, 15), (16, 17)]
+
+
 def test_test_scripts_addons_and_editor_cache_are_skipped(tmp_path):
     for name in [
         "player.gd",
