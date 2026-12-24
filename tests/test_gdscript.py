@@ -58,9 +58,45 @@ def test_gd_files_are_gdscript():
     assert language_of("player.gd") == "gdscript"
 
 
+def test_renamed_locals_literals_and_node_paths_match(tmp_path):
+    write_source(tmp_path, "left.gd", GD_LEFT)
+    write_source(tmp_path, "right.gd", GD_RIGHT)
+    assert scores(tmp_path, threshold=0.99) == [("gdscript", "left.gd", "right.gd", 1.0)]
+
+
+def test_every_node_path_form_is_one_marker(tmp_path):
+    left = 'func alpha():\n\tuse($A/B/C, ^"x/y", &"x")\n'
+    right = 'func beta():\n\tuse(%U, 5, "s")\n'
+    assert score_of(tmp_path, left, right) == 1.0
+
+
 def test_a_different_called_name_lowers_the_score(tmp_path):
     right = GD_RIGHT.replace("filter(", "select(")
     assert score_of(tmp_path, GD_LEFT, right) < 1.0
+
+
+def test_a_different_method_name_lowers_the_score(tmp_path):
+    left = "func alpha(n):\n\tn.emit(1)\n"
+    right = "func beta(m):\n\tm.connect(2)\n"
+    assert score_of(tmp_path, left, right) < 1.0
+
+
+def test_a_chained_call_keeps_each_method_name(tmp_path):
+    left = "func alpha():\n\tget_tree().create_timer(1.0).start()\n"
+    right = "func beta():\n\tget_tree().create_tween(2.0).start()\n"
+    assert score_of(tmp_path, left, right) < 1.0
+
+
+def test_is_and_as_are_different_operators(tmp_path):
+    left = "func alpha(n):\n\treturn n is Node\n"
+    right = "func beta(m):\n\treturn m as Node\n"
+    assert score_of(tmp_path, left, right) < 1.0
+
+
+def test_in_and_is_are_different_operators(tmp_path):
+    left = "func alpha(n, xs):\n\treturn n in xs\n"
+    right = "func beta(m, ys):\n\treturn m is ys\n"
+    assert score_of(tmp_path, left, right) < 1.0
 
 
 def test_lambdas_and_nested_functions_are_not_separate_forms():
