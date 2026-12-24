@@ -42,6 +42,9 @@ def test_help_does_not_scan(capsys):
     assert ".test.cts" in out
     assert "Swift (.swift)" in out
     assert "*Tests.swift" in out
+    assert "GDScript (.gd)" in out
+    assert "test_*.gd" in out
+    assert "addons" in out
     assert "--threshold" in out
 
 
