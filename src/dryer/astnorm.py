@@ -68,6 +68,10 @@ _LITERALS = {
     "multi_line_string_literal",
     "nil_literal",
     "real_literal",
+    # GDScript node paths: $Node/Path and %Unique, ^"path", &"name".
+    "get_node",
+    "node_path",
+    "string_name",
 }
 
 _OPERATORS = {
@@ -121,12 +125,17 @@ _OPERATORS = {
     "..<",
 }
 
+# GDScript spells these operators as keywords. Only inside an expression are
+# they operators: the `in` of a for loop is syntax.
+_KEYWORD_OPERATORS = {"in", "is", "as"}
+
 _CALLS = {
     "call",
     "call_expression",
     "method_invocation",
     "object_creation_expression",
     "new_expression",
+    "attribute_call",
 }
 
 _ATTRIBUTES = {
@@ -214,6 +223,13 @@ def _trailing_label(node) -> bool:
     return parent is not None and parent.type == "call_suffix" and node.type in _IDENTIFIERS
 
 
+def _is_operator(node) -> bool:
+    if node.type in _OPERATORS:
+        return True
+    parent = node.parent
+    return node.type in _KEYWORD_OPERATORS and parent is not None and parent.type == "binary_operator"
+
+
 def _try_leaf(node, mode: str, head: bool):
     if mode == "callee":
         return _callee_leaf(node)
@@ -221,7 +237,7 @@ def _try_leaf(node, mode: str, head: bool):
         return _PENDING
     if node.type in _SKIP:
         return None
-    if node.type in _OPERATORS:
+    if _is_operator(node):
         return [K("symbol"), node.type]
     if node.type in _TEXT_SYMBOLS or _trailing_label(node):
         return [K("symbol"), _text(node)]

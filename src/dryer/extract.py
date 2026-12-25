@@ -5,6 +5,8 @@ languages compare the functions and methods crapper scores: bodies, not
 signatures alone, and not callbacks nested inside another function. Rust
 functions inside `mod tests` are test code and are skipped. Swift also
 compares computed properties, a closure bound at file scope, and deinit.
+GDScript compares `func`, `static func` and `_init`, at top level or in an
+inner class; a lambda or a `func` written inside a body stays in its function.
 """
 
 from __future__ import annotations
@@ -177,6 +179,18 @@ def _rust_nodes(data: bytes, root) -> list:
     return found
 
 
+_GDSCRIPT_FUNCTION = {"function_definition", "constructor_definition"}
+_GDSCRIPT_NEST = _GDSCRIPT_FUNCTION | {"lambda"}
+
+
+def _gdscript_nodes(data: bytes, root) -> list:
+    found = []
+    for node in descendants(root):
+        if node.type in _GDSCRIPT_FUNCTION and not _inside(node, _GDSCRIPT_NEST):
+            found.append(node)
+    return found
+
+
 _PICKERS = {
     "java": ("java", _java_nodes),
     "go": ("go", _go_nodes),
@@ -184,6 +198,7 @@ _PICKERS = {
     "typescript": (_grammar, _typescript_nodes),
     "rust": ("rust", _rust_nodes),
     "swift": ("swift", _swift_nodes),
+    "gdscript": ("gdscript", _gdscript_nodes),
 }
 
 

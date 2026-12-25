@@ -1,7 +1,9 @@
 """Find source files and decide which language each one is written in.
 
 The extensions and the skipped directories match crapper and mutator, with
-`.cljd` added because dry4clj reads it and `.swift` added for Swift.
+`.cljd` added because dry4clj reads it, `.swift` added for Swift, and `.gd` added
+for GDScript. A Godot project keeps third-party plugins in `addons/` and the
+editor cache in `.godot/`; neither is the project's own code.
 """
 
 import os
@@ -22,6 +24,7 @@ EXTENSIONS = {
     ".rs": "rust",
     ".py": "python",
     ".swift": "swift",
+    ".gd": "gdscript",
 }
 
 SKIP_DIRS = {
@@ -42,6 +45,8 @@ SKIP_DIRS = {
     "testdata",
     "__pycache__",
     ".clj-kondo",
+    "addons",
+    ".godot",
 }
 
 TEST_DIRS = {"test", "tests", "spec", "specs", "__tests__", "Tests"}
@@ -80,7 +85,7 @@ def is_test_file(path: str | Path) -> bool:
     name = file_path.name
     if name == "conftest.py" or name.endswith(_TEST_SUFFIXES):
         return True
-    if name.startswith("test_") and name.endswith(".py"):
+    if name.startswith("test_") and name.endswith((".py", ".gd")):
         return True
     return any(part in TEST_DIRS for part in file_path.parts)
 
